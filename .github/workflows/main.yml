@@ -1,11 +1,11 @@
-name: Build Prily Toys LIVE v3.11
+name: Build Prily Toys LIVE v3.12 E-Nota 2x
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'Prily_Toys_LIVE_v3.11_UPGRADE_BENAR.zip'
-      - '.github/workflows/build_v311.yml'
+      - 'Prily_Toys_LIVE_v3.12_ENOTA_HURUF_2X.zip'
+      - '.github/workflows/build_v312.yml'
 
 permissions:
   contents: read
@@ -22,13 +22,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Extract project
+      - name: Extract source
         shell: bash
         run: |
           set -euo pipefail
-          test -f Prily_Toys_LIVE_v3.11_UPGRADE_BENAR.zip
+          test -f Prily_Toys_LIVE_v3.12_ENOTA_HURUF_2X.zip
           mkdir extracted
-          unzip -q Prily_Toys_LIVE_v3.11_UPGRADE_BENAR.zip -d extracted
+          unzip -q Prily_Toys_LIVE_v3.12_ENOTA_HURUF_2X.zip -d extracted
           PROJECT_DIR="$(find extracted -name settings.gradle.kts -print -quit | xargs dirname)"
           test -n "$PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
@@ -38,7 +38,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Prily-Toys-LIVE-v3.11-APK
+          name: Prily-Toys-LIVE-v3.12-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
