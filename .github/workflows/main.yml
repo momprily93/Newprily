@@ -1,6 +1,11 @@
-name: Build Prily Toys LIVE APK v3.5
+name: Build Prily Toys LIVE APK v3.6
+
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'Prily_Toys_LIVE_v3.6.zip'
+      - '.github/workflows/main_v36.yml'
 permissions:
   contents: read
 jobs:
@@ -19,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          unzip -q Prily_Toys_LIVE_v3.5.zip -d extracted
+          unzip -q Prily_Toys_LIVE_v3.6.zip -d extracted
           SETTINGS_FILE="$(find extracted -name settings.gradle.kts -print -quit)"
           test -n "$SETTINGS_FILE"
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
@@ -34,6 +39,6 @@ jobs:
           test -n "$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -name '*.apk' -print -quit)"
       - uses: actions/upload-artifact@v4
         with:
-          name: Prily-Toys-LIVE-v3.5-APK
+          name: Prily-Toys-LIVE-v3.6-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
