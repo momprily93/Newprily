@@ -1,11 +1,11 @@
-name: Build Prily Toys LIVE v3.11 Konfirmasi Nomor WA
+name: Build Prily Toys LIVE v3.9 E-Nota Nota Fisik
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'Prily_Toys_LIVE_v3.11_KONFIRMASI_NOMOR_WA.zip'
-      - '.github/workflows/build_v311.yml'
+      - 'Prily_Toys_LIVE_v3.9_ENOTA_SESUAI_NOTA_FISIK.zip'
+      - '.github/workflows/build_v39.yml'
 
 permissions:
   contents: read
@@ -26,9 +26,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f Prily_Toys_LIVE_v3.11_KONFIRMASI_NOMOR_WA.zip
+          test -f Prily_Toys_LIVE_v3.9_ENOTA_SESUAI_NOTA_FISIK.zip
           mkdir extracted
-          unzip -q Prily_Toys_LIVE_v3.11_KONFIRMASI_NOMOR_WA.zip -d extracted
+          unzip -q Prily_Toys_LIVE_v3.9_ENOTA_SESUAI_NOTA_FISIK.zip -d extracted
           SETTINGS_FILE="$(find extracted -name settings.gradle.kts -print -quit)"
           test -n "$SETTINGS_FILE"
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
@@ -38,7 +38,7 @@ jobs:
         run: gradle -p "$PROJECT_DIR" --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Prily-Toys-LIVE-v3.11-APK
+          name: Prily-Toys-LIVE-v3.9-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
