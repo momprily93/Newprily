@@ -1,0 +1,61 @@
+name: Build Prily Toys LIVE v3.8 E-Nota
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Prily_Toys_LIVE_v3.8_ENOTA_JPG.zip'
+      - '.github/workflows/build_v38.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil source dari GitHub
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Ekstrak source Prily Toys v3.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f Prily_Toys_LIVE_v3.8_ENOTA_JPG.zip
+          mkdir -p extracted
+          unzip -q Prily_Toys_LIVE_v3.8_ENOTA_JPG.zip -d extracted
+          SETTINGS_FILE="$(find extracted -name settings.gradle.kts -print -quit)"
+          test -n "$SETTINGS_FILE"
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "sdk.dir=${ANDROID_HOME:-/usr/local/lib/android/sdk}" > "$PROJECT_DIR/local.properties"
+
+      - name: Build APK Debug
+        run: gradle -p "$PROJECT_DIR" --no-daemon assembleDebug
+
+      - name: Pastikan APK berhasil dibuat
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -name '*.apk' -print -quit)"
+          test -n "$APK"
+          echo "APK berhasil dibuat: $APK"
+
+      - name: Simpan APK agar bisa diunduh
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prily-Toys-LIVE-v3.8-E-Nota-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
