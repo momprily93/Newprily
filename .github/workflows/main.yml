@@ -1,11 +1,11 @@
-name: Build Prily Toys LIVE v3.12 E-Nota 2x
+name: Build Prily Toys LIVE v3.13 Fix Kolom E-Nota
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'Prily_Toys_LIVE_v3.12_ENOTA_HURUF_2X.zip'
-      - '.github/workflows/build_v312.yml'
+      - 'Prily_Toys_LIVE_v3.13_FIX_KOLOM_ENOTA.zip'
+      - '.github/workflows/build_v313.yml'
 
 permissions:
   contents: read
@@ -26,11 +26,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f Prily_Toys_LIVE_v3.12_ENOTA_HURUF_2X.zip
+          test -f Prily_Toys_LIVE_v3.13_FIX_KOLOM_ENOTA.zip
           mkdir extracted
-          unzip -q Prily_Toys_LIVE_v3.12_ENOTA_HURUF_2X.zip -d extracted
-          PROJECT_DIR="$(find extracted -name settings.gradle.kts -print -quit | xargs dirname)"
-          test -n "$PROJECT_DIR"
+          unzip -q Prily_Toys_LIVE_v3.13_FIX_KOLOM_ENOTA.zip -d extracted
+          SETTINGS_FILE="$(find extracted -name settings.gradle.kts -print -quit)"
+          test -n "$SETTINGS_FILE"
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "sdk.dir=${ANDROID_HOME:-/usr/local/lib/android/sdk}" > "$PROJECT_DIR/local.properties"
       - name: Build APK
@@ -38,7 +39,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Prily-Toys-LIVE-v3.12-APK
+          name: Prily-Toys-LIVE-v3.13-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
