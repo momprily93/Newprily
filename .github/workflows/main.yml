@@ -1,10 +1,10 @@
-name: Build Prily Toys LIVE APK v3.16.4
+name: Build Prily Toys LIVE APK v3.16.5
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'Prily_Toys_LIVE_v3.16.4_SOURCE.zip'
+      - 'Prily_Toys_LIVE_v3.16.5_SOURCE.zip'
       - '.github/workflows/main.yml'
 
 permissions:
@@ -30,13 +30,13 @@ jobs:
           set -euo pipefail
           test -d "$ANDROID_HOME/platforms/android-35" || { echo 'Android SDK Platform 35 tidak tersedia'; ls -la "$ANDROID_HOME/platforms" || true; exit 1; }
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || { echo 'Android Build Tools 35.0.0 tidak tersedia'; ls -la "$ANDROID_HOME/build-tools" || true; exit 1; }
-      - name: Extract v3.16.4 source
+      - name: Extract v3.16.5 source
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE='Prily_Toys_LIVE_v3.16.4_SOURCE.zip'
+          ZIP_FILE='Prily_Toys_LIVE_v3.16.5_SOURCE.zip'
           test -f "$ZIP_FILE" || { echo "Source ZIP tidak ditemukan: $ZIP_FILE"; ls -la; exit 1; }
-          DEST="$RUNNER_TEMP/prily_v3164"
+          DEST="$RUNNER_TEMP/prily_v3165"
           mkdir -p "$DEST"
           unzip -q "$ZIP_FILE" -d "$DEST"
           SETTINGS_FILE="$(find "$DEST" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
@@ -62,7 +62,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Prily-Toys-LIVE-v3.16.4-APK
+          name: Prily-Toys-LIVE-v3.16.5-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
