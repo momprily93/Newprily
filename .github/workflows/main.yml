@@ -1,10 +1,10 @@
-name: Build Prily Toys LIVE v3.15 - Tutup Nota
+name: Build Prily Toys LIVE APK v3.16
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'Prily_Toys_LIVE_v3.15_TUTUP_NOTA_SOURCE.zip'
+      - 'Prily_Toys_LIVE_v3.16_SOURCE.zip'
       - '.github/workflows/main.yml'
 
 permissions:
@@ -13,9 +13,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,31 +21,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Accept Android SDK licenses and install packages
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Accept licenses and install Android packages
         shell: bash
         run: |
           set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
-          test -n "$SDKMANAGER" || { echo 'sdkmanager tidak ditemukan'; exit 1; }
-          set +o pipefail
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          set -o pipefail
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Extract v3.15 source
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Extract v3.16 source
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE='Prily_Toys_LIVE_v3.15_TUTUP_NOTA_SOURCE.zip'
-          test -f "$ZIP_FILE" || { echo "Source ZIP tidak ditemukan: $ZIP_FILE"; ls -la; exit 1; }
-          DEST="$RUNNER_TEMP/prily_v315_tutup_nota"
+          ZIP_FILE="$(find . -maxdepth 2 -type f -name 'Prily_Toys_LIVE_v3.16_SOURCE.zip' -print -quit)"
+          test -n "$ZIP_FILE" || { echo 'Source ZIP v3.16 tidak ditemukan'; ls -la; exit 1; }
+          DEST="$RUNNER_TEMP/prily_v316"
           mkdir -p "$DEST"
           unzip -q "$ZIP_FILE" -d "$DEST"
           SETTINGS_FILE="$(find "$DEST" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
-          test -n "$SETTINGS_FILE" || { echo 'settings.gradle(.kts) tidak ditemukan'; find "$DEST" -maxdepth 5 -type f | head -80; exit 1; }
+          test -n "$SETTINGS_FILE" || { echo 'settings.gradle(.kts) tidak ditemukan dalam source'; find "$DEST" -maxdepth 5 -type f | head -100; exit 1; }
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > "$PROJECT_DIR/local.properties"
-          if [ -f "$GITHUB_WORKSPACE/google-services.json" ] && [ -d "$PROJECT_DIR/app" ] && [ ! -f "$PROJECT_DIR/app/google-services.json" ]; then cp "$GITHUB_WORKSPACE/google-services.json" "$PROJECT_DIR/app/google-services.json"; fi
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > "$PROJECT_DIR/local.properties"
           echo "Proyek ditemukan: $PROJECT_DIR"
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -62,10 +56,12 @@ jobs:
           set -euo pipefail
           APK_FILE="$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -type f -name '*.apk' -print -quit)"
           test -n "$APK_FILE" || { echo 'APK tidak ditemukan'; exit 1; }
-          echo "APK berhasil dibuat: $APK_FILE"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK_FILE"
+          echo "APK valid: $APK_FILE"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Prily-Toys-LIVE-v3.15-TUTUP-NOTA-APK
+          name: Prily-Toys-LIVE-v3.16-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
