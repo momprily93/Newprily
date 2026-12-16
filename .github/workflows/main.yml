@@ -1,98 +1,83 @@
-name: Build Prily Toys LIVE v5.3.1 APK
+name: Build Prily Toys LIVE v7.3 APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'Prily_Toys_LIVE_v5.3.1_SOURCE*.zip'
-      - '.github/workflows/build-v531.yml'
-
-permissions:
-  contents: read
+      - "Prily_Toys_LIVE_v7.3_SOURCE.zip"
+      - ".github/workflows/build-v73.yml"
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      ANDROID_HOME: /usr/local/lib/android/sdk
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
-      - name: Accept Android SDK licenses and install packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK_ROOT="$ANDROID_SDK_ROOT"
-          test -d "$SDK_ROOT"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
-          test -n "$SDKMANAGER"
-          set +o pipefail
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
-          set -o pipefail
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Find and extract v5.3.1 source
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t ZIP_FILES < <(find . -maxdepth 1 -type f -name 'Prily_Toys_LIVE_v5.3.1_SOURCE*.zip' -printf '%f\n' | sort)
-          if [ "${#ZIP_FILES[@]}" -ne 1 ]; then
-            echo "Harus ada tepat satu ZIP source v5.3.1 di root repository."
-            echo "ZIP yang ditemukan:"
-            printf ' - %s\n' "${ZIP_FILES[@]:-Tidak ada}"
-            echo "Semua ZIP di root:"
-            find . -maxdepth 1 -type f -name 'Prily_Toys_LIVE_v5.3.1_SOURCE*.zip' -printf '%f\n' || true
-            exit 1
-          fi
-          ZIP_FILE="${ZIP_FILES[0]}"
-          echo "Menggunakan source: $ZIP_FILE"
-          DEST="$RUNNER_TEMP/prily_v531"
-          mkdir -p "$DEST"
-          unzip -q "$ZIP_FILE" -d "$DEST"
-          SETTINGS_FILE="$(find "$DEST" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "settings.gradle(.kts) tidak ditemukan di dalam ZIP."
-            find "$DEST" -maxdepth 5 -type f | head -100
-            exit 1
-          fi
-          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > "$PROJECT_DIR/local.properties"
-          echo "Project Android: $PROJECT_DIR"
-
-      - name: Set up Gradle 8.9
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: "8.9"
 
-      - name: Build debug APK
-        run: gradle -p "$PROJECT_DIR" --no-daemon --stacktrace assembleDebug
-
-      - name: Verify APK
+      - name: Extract source archive if present
         shell: bash
         run: |
           set -euo pipefail
-          APK_FILE="$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -type f -name '*.apk' -print -quit)"
-          if [ -z "$APK_FILE" ]; then
-            echo "APK tidak ditemukan setelah build."
+          ZIP_FILE="$(find . -maxdepth 5 -type f -name 'Prily_Toys_LIVE_v7.3_SOURCE.zip' -print -quit)"
+          if [ -n "$ZIP_FILE" ]; then
+            mkdir -p extracted-source
+            unzip -q "$ZIP_FILE" -d extracted-source
+          fi
+
+      - name: Locate Android project
+        id: project
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="."
+          if [ -d "extracted-source" ]; then ROOT="extracted-source"; fi
+          SETTINGS="$(find "$ROOT" -type f -name 'settings.gradle.kts' -not -path '*/.gradle/*' -print -quit)"
+          if [ -z "$SETTINGS" ]; then
+            echo "::error::settings.gradle.kts tidak ditemukan."
             exit 1
           fi
-          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify "$APK_FILE"
-          echo "APK valid: $APK_FILE"
+          PROJECT_DIR="$(dirname "$SETTINGS")"
+          if [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo "::error::app/build.gradle.kts tidak ditemukan."
+            exit 1
+          fi
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Verify version metadata
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'versionCode = 730' app/build.gradle.kts
+          grep -q 'versionName = "7.3"' app/build.gradle.kts
+
+      - name: Build debug APK
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK exists
+        working-directory: ${{ steps.project.outputs.dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Prily-Toys-LIVE-v5.3.1-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          name: Prily-Toys-LIVE-v7.3-APK
+          path: ${{ steps.project.outputs.dir }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
